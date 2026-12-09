@@ -19,12 +19,14 @@ RUN apt-get update && apt-get install -y \
     git \
     unzip \
     libsqlite3-dev \
+    libpq-dev \
     libzip-dev \
     libonig-dev \
     libxml2-dev \
     libcurl4-openssl-dev \
     && docker-php-ext-install \
     pdo_sqlite \
+    pdo_pgsql \
     zip \
     mbstring \
     curl \
