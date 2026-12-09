@@ -1,5 +1,5 @@
 
-# Giai đoạn 1: Build giao diện
+# Giai đoạn 1: Build frontend
 FROM node:22-alpine AS frontend
 
 WORKDIR /app
@@ -11,7 +11,7 @@ COPY . .
 RUN npm run build
 
 
-# Giai đoạn 2: Chạy Laravel
+# Giai đoạn 2: Laravel
 FROM php:8.3-fpm
 
 RUN apt-get update && apt-get install -y \
@@ -38,12 +38,19 @@ WORKDIR /var/www/html
 
 COPY . .
 
-# Lấy giao diện đã build từ giai đoạn 1
 COPY --from=frontend /app/public/build ./public/build
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install \
+    --no-dev \
+    --optimize-autoloader \
+    --no-interaction \
+    --prefer-dist
 
-RUN chown -R www-data:www-data storage bootstrap/cache
+RUN mkdir -p storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
 
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 COPY docker/start.sh /start.sh
