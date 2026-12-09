@@ -1,0 +1,55 @@
+
+# Giai đoạn 1: Build giao diện
+FROM node:22-alpine AS frontend
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+
+# Giai đoạn 2: Chạy Laravel
+FROM php:8.3-fpm
+
+RUN apt-get update && apt-get install -y \
+    nginx \
+    git \
+    unzip \
+    libsqlite3-dev \
+    libzip-dev \
+    libonig-dev \
+    libxml2-dev \
+    libcurl4-openssl-dev \
+    && docker-php-ext-install \
+    pdo_sqlite \
+    zip \
+    mbstring \
+    curl \
+    dom \
+    xml \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+COPY . .
+
+# Lấy giao diện đã build từ giai đoạn 1
+COPY --from=frontend /app/public/build ./public/build
+
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+RUN chown -R www-data:www-data storage bootstrap/cache
+
+COPY docker/nginx.conf /etc/nginx/sites-available/default
+COPY docker/start.sh /start.sh
+
+RUN chmod +x /start.sh
+
+EXPOSE 10000
+
+CMD ["/start.sh"]
