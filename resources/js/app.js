@@ -1,2 +1,1 @@
-//
-import './bootstrap';
+// JavaScript entry point for Laravel.
