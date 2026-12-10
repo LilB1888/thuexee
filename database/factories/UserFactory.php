@@ -30,7 +30,22 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'citizen_id' => '0'.fake()->numerify('###########'),
+            'driver_license' => 'B2-'.fake()->numerify('############'),
+            'address' => fake()->address(),
         ];
+    }
+
+    /**
+     * Tạo người dùng chưa bổ sung thông tin giấy tờ / địa chỉ
+     */
+    public function withoutVerification(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'citizen_id' => null,
+            'driver_license' => null,
+            'address' => null,
+        ]);
     }
 
     /**

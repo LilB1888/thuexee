@@ -48,11 +48,17 @@ RUN composer install \
     --no-interaction \
     --prefer-dist
 
-RUN mkdir -p storage/framework/cache \
+# Tạo thư mục Laravel cần thiết
+RUN mkdir -p \
+    storage/framework/cache \
     storage/framework/sessions \
     storage/framework/views \
+    storage/logs \
     bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+    database \
+    && touch database/database.sqlite \
+    && chown -R www-data:www-data storage bootstrap/cache database \
+    && chmod -R 775 storage bootstrap/cache database
 
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 COPY docker/start.sh /start.sh

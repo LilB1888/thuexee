@@ -230,12 +230,16 @@ class CustomerController extends Controller
      */
     public function storeBooking(Request $request)
     {
-        $data = $request->validate([
+        $user = Auth::user();
+
+        $rules = [
             'vehicle_id' => 'required|exists:vehicles,id',
             'start_date' => 'required|date|after_or_equal:today',
             'end_date' => 'required|date|after_or_equal:start_date',
             'payment_method' => 'required|in:bank_transfer,cash',
-        ], [
+        ];
+
+        $messages = [
             'vehicle_id.required' => 'Thiếu thông tin phương tiện.',
             'start_date.required' => 'Vui lòng chọn ngày nhận xe.',
             'start_date.after_or_equal' => 'Ngày nhận xe không thể ở quá khứ.',
@@ -243,7 +247,39 @@ class CustomerController extends Controller
             'end_date.after_or_equal' => 'Ngày trả xe phải sau hoặc bằng ngày nhận.',
             'payment_method.required' => 'Vui lòng chọn phương thức thanh toán.',
             'payment_method.in' => 'Phương thức thanh toán không hợp lệ.',
-        ]);
+            'citizen_id.required' => 'Vui lòng nhập Số CCCD / CMND gắn chip.',
+            'citizen_id.min' => 'Số CCCD / CMND gắn chip phải có ít nhất 9 ký tự.',
+            'citizen_id.max' => 'Số CCCD / CMND gắn chip không được vượt quá 30 ký tự.',
+            'driver_license.required' => 'Vui lòng nhập Số Giấy phép lái xe (GPLX).',
+            'driver_license.min' => 'Số Giấy phép lái xe (GPLX) phải có ít nhất 6 ký tự.',
+            'driver_license.max' => 'Số Giấy phép lái xe (GPLX) không được vượt quá 30 ký tự.',
+            'address.required' => 'Vui lòng nhập Địa chỉ thường trú / hiện tại.',
+            'address.min' => 'Địa chỉ thường trú / hiện tại phải có ít nhất 5 ký tự.',
+            'address.max' => 'Địa chỉ thường trú / hiện tại không được vượt quá 255 ký tự.',
+        ];
+
+        $hasProfileInputs = $request->hasAny(['citizen_id', 'driver_license', 'address']);
+        if ($hasProfileInputs) {
+            $rules['citizen_id'] = 'required|string|min:9|max:30';
+            $rules['driver_license'] = 'required|string|min:6|max:30';
+            $rules['address'] = 'required|string|min:5|max:255';
+        }
+
+        $data = $request->validate($rules, $messages);
+
+        if ($hasProfileInputs) {
+            $user->update([
+                'citizen_id' => trim($data['citizen_id']),
+                'driver_license' => trim($data['driver_license']),
+                'address' => trim($data['address']),
+            ]);
+        } elseif (! $user->hasCompleteBookingProfile()) {
+            $missing = implode(', ', $user->missingBookingProfileFields());
+
+            return back()
+                ->withInput()
+                ->with('error', 'Bạn cần nhập đầy đủ thông tin bắt buộc trước khi đặt xe: '.$missing.'.');
+        }
 
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
 
@@ -365,14 +401,20 @@ class CustomerController extends Controller
             'name' => 'required|string|min:2|max:100',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'phone' => 'nullable|string|max:20|unique:users,phone,'.$user->id,
-            'citizen_id' => 'nullable|string|max:30',
-            'driver_license' => 'nullable|string|max:30',
-            'address' => 'nullable|string|max:255',
+            'citizen_id' => 'required|string|min:9|max:30',
+            'driver_license' => 'required|string|min:6|max:30',
+            'address' => 'required|string|min:5|max:255',
         ], [
             'name.required' => 'Vui lòng nhập họ và tên.',
             'email.required' => 'Vui lòng nhập email.',
             'email.unique' => 'Email này đã được sử dụng bởi tài khoản khác.',
             'phone.unique' => 'Số điện thoại này đã được sử dụng bởi tài khoản khác.',
+            'citizen_id.required' => 'Vui lòng nhập Số CCCD / CMND gắn chip.',
+            'citizen_id.min' => 'Số CCCD / CMND gắn chip phải có ít nhất 9 ký tự.',
+            'driver_license.required' => 'Vui lòng nhập Số Giấy phép lái xe (GPLX).',
+            'driver_license.min' => 'Số Giấy phép lái xe (GPLX) phải có ít nhất 6 ký tự.',
+            'address.required' => 'Vui lòng nhập Địa chỉ thường trú / hiện tại.',
+            'address.min' => 'Địa chỉ thường trú / hiện tại phải có ít nhất 5 ký tự.',
         ]);
 
         $user->update($data);

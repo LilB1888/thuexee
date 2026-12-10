@@ -50,6 +50,38 @@ class User extends Authenticatable
     }
 
     /**
+     * Kiểm tra người dùng đã nhập đầy đủ thông tin bắt buộc để đặt xe chưa
+     */
+    public function hasCompleteBookingProfile(): bool
+    {
+        return count($this->missingBookingProfileFields()) === 0;
+    }
+
+    /**
+     * Danh sách các thông tin bắt buộc còn thiếu để đặt xe
+     *
+     * @return array<int, string>
+     */
+    public function missingBookingProfileFields(): array
+    {
+        $missing = [];
+
+        if (trim((string) $this->citizen_id) === '') {
+            $missing[] = 'Số CCCD / CMND gắn chip';
+        }
+
+        if (trim((string) $this->driver_license) === '') {
+            $missing[] = 'Số Giấy phép lái xe (GPLX)';
+        }
+
+        if (trim((string) $this->address) === '') {
+            $missing[] = 'Địa chỉ thường trú / hiện tại';
+        }
+
+        return $missing;
+    }
+
+    /**
      * Kiểm tra tài khoản có phải Admin không
      */
     public function isAdmin(): bool

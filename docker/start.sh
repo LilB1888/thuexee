@@ -4,20 +4,23 @@ set -e
 
 cd /var/www/html
 
-# Tao cac thu muc can thiet
-mkdir -p storage/framework/cache
-mkdir -p storage/framework/sessions
-mkdir -p storage/framework/views
-mkdir -p storage/logs
-mkdir -p bootstrap/cache
+mkdir -p \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache
 
-# Cap quyen cho Laravel
 chown -R www-data:www-data storage bootstrap/cache
+chmod -R 775 storage bootstrap/cache
 
-# Xoa cache cau hinh cu
-php artisan config:clear
+# Xoa cache cu
+php artisan optimize:clear
 
-# Chay migration tren PostgreSQL
+# Kiem tra ket noi PostgreSQL
+php artisan migrate:status
+
+# Chay migration
 php artisan migrate --force
 
 # Khoi dong PHP-FPM

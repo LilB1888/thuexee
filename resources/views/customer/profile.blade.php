@@ -17,6 +17,23 @@
         </p>
     </div>
 
+    @if(session('success'))
+        <div class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm space-y-1">
+            <p class="font-bold">Vui lòng kiểm tra lại thông tin:</p>
+            <ul class="list-disc list-inside space-y-0.5 text-xs font-medium">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         {{-- Cột trái: Thẻ người dùng tóm tắt & Trạng thái xác thực (4 cols) --}}
@@ -69,6 +86,12 @@
                         <span class="text-slate-500">Giấy phép lái xe:</span>
                         <span class="{{ $user->driver_license ? 'text-emerald-600 font-bold' : 'text-amber-600 font-medium' }}">
                             {{ $user->driver_license ? 'Đã có' : 'Chưa có' }}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500">Địa chỉ thường trú:</span>
+                        <span class="{{ $user->address ? 'text-emerald-600 font-bold' : 'text-amber-600 font-medium' }}">
+                            {{ $user->address ? 'Đã cập nhật' : 'Chưa có' }}
                         </span>
                     </div>
                 </div>
@@ -129,9 +152,10 @@
 
                             <div>
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                                    Số CCCD / CMND gắn chip
+                                    Số CCCD / CMND gắn chip <span class="text-rose-500">*</span>
                                 </label>
-                                <input type="text" name="citizen_id" value="{{ old('citizen_id', $user->citizen_id) }}"
+                                <input type="text" name="citizen_id" required minlength="9" maxlength="30"
+                                       value="{{ old('citizen_id', $user->citizen_id) }}"
                                        placeholder="001202008888"
                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition bg-white">
                                 <span class="text-[11px] text-slate-400 mt-1 block">Xuất trình bản gốc khi nhận xe</span>
@@ -142,9 +166,10 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                                    Số Giấy phép lái xe (GPLX)
+                                    Số Giấy phép lái xe (GPLX) <span class="text-rose-500">*</span>
                                 </label>
-                                <input type="text" name="driver_license" value="{{ old('driver_license', $user->driver_license) }}"
+                                <input type="text" name="driver_license" required minlength="6" maxlength="30"
+                                       value="{{ old('driver_license', $user->driver_license) }}"
                                        placeholder="B2 - 790123456789"
                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition bg-white">
                                 <span class="text-[11px] text-slate-400 mt-1 block">Bằng B1/B2 còn hạn sử dụng</span>
@@ -152,9 +177,10 @@
 
                             <div>
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                                    Địa chỉ thường trú / hiện tại
+                                    Địa chỉ thường trú / hiện tại <span class="text-rose-500">*</span>
                                 </label>
-                                <input type="text" name="address" value="{{ old('address', $user->address) }}"
+                                <input type="text" name="address" required minlength="5" maxlength="255"
+                                       value="{{ old('address', $user->address) }}"
                                        placeholder="Quận/Huyện, Tỉnh/Thành phố..."
                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition bg-white">
                                 <span class="text-[11px] text-slate-400 mt-1 block">Địa chỉ nhận hợp đồng</span>

@@ -388,6 +388,16 @@
                                 <span>Xe có sẵn trong khoảng thời gian đã chọn!</span>
                             </div>
 
+                            @if(auth()->check() && ! auth()->user()->hasCompleteBookingProfile())
+                                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1">
+                                    <p class="font-bold">Yêu cầu xác minh thông tin trước khi đặt xe</p>
+                                    <p>
+                                        Bạn cần bổ sung đầy đủ Số CCCD / CMND gắn chip, Số GPLX và Địa chỉ thường trú / hiện tại ở bước xác nhận hoặc trong
+                                        <a href="{{ route('customer.profile') }}" class="underline font-semibold text-amber-900 hover:text-amber-700">Hồ sơ cá nhân</a>.
+                                    </p>
+                                </div>
+                            @endif
+
                             <button type="submit" 
                                     class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition flex items-center justify-center space-x-2">
                                 <span>Tiến hành Xác nhận đặt xe →</span>

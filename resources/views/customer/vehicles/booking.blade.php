@@ -26,6 +26,17 @@
         </div>
     @endif
 
+    @if($errors->any())
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm space-y-1">
+            <p class="font-bold">Vui lòng kiểm tra lại thông tin đặt xe:</p>
+            <ul class="list-disc list-inside space-y-0.5 text-xs font-medium">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         {{-- Cột trái: Tóm tắt thông tin xe & chi phí --}}
@@ -105,6 +116,76 @@
                             </label>
                             <input type="text" value="{{ auth()->user()->name }} ({{ auth()->user()->email }})" disabled
                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 font-semibold cursor-not-allowed">
+                        </div>
+
+                        {{-- Thông tin xác minh người thuê (Bắt buộc) --}}
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">
+                                        Thông tin xác minh người thuê <span class="text-rose-500">*</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">
+                                        Bắt buộc nhập đầy đủ Số CCCD/CMND gắn chip, GPLX và Địa chỉ thường trú / hiện tại để đặt xe và lập hợp đồng.
+                                    </p>
+                                </div>
+                                @if(auth()->user()->hasCompleteBookingProfile())
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
+                                        Đã xác minh hồ sơ
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                                        Cần bổ sung đầy đủ
+                                    </span>
+                                @endif
+                            </div>
+
+                            @unless(auth()->user()->hasCompleteBookingProfile())
+                                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                                    Hồ sơ của bạn chưa đầy đủ. Vui lòng điền đủ 3 thông tin bên dưới; hệ thống sẽ tự động lưu vào hồ sơ cá nhân của bạn cho các lần đặt tiếp theo.
+                                </div>
+                            @endunless
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                        Số CCCD / CMND gắn chip <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" name="citizen_id" required minlength="9" maxlength="30"
+                                           value="{{ old('citizen_id', auth()->user()->citizen_id) }}"
+                                           placeholder="001202008888"
+                                           class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                                    @error('citizen_id')
+                                        <p class="text-xs text-rose-600 font-medium mt-1">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                        Số Giấy phép lái xe (GPLX) <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" name="driver_license" required minlength="6" maxlength="30"
+                                           value="{{ old('driver_license', auth()->user()->driver_license) }}"
+                                           placeholder="B2 - 790123456789"
+                                           class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                                    @error('driver_license')
+                                        <p class="text-xs text-rose-600 font-medium mt-1">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                    Địa chỉ thường trú / hiện tại <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" name="address" required minlength="5" maxlength="255"
+                                       value="{{ old('address', auth()->user()->address) }}"
+                                       placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố..."
+                                       class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                                @error('address')
+                                    <p class="text-xs text-rose-600 font-medium mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
 
                         {{-- Lịch trình nhận/trả xe (Có thể sửa ngày trả xe) --}}
