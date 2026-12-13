@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Vehicle;
+use App\Support\ImageOrientation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VehicleController extends Controller
@@ -343,10 +345,7 @@ class VehicleController extends Controller
 
         // Xử lý ảnh đại diện chính
         if ($request->hasFile('primary_image')) {
-            $file = $request->file('primary_image');
-            $fileName = 'car_main_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            $file->move($uploadDir, $fileName);
-            $data['image_url'] = 'images/vehicles/uploads/'.$fileName;
+            $data['image_url'] = $this->storeUploadedImage($request->file('primary_image'), $uploadDir, 'car_main');
         } elseif ($request->filled('image_url')) {
             $data['image_url'] = trim($request->input('image_url'));
         }
@@ -361,10 +360,7 @@ class VehicleController extends Controller
 
         foreach ($angleSlots as $slotNum => $slotKeys) {
             if ($request->hasFile($slotKeys['file'])) {
-                $file = $request->file($slotKeys['file']);
-                $fileName = 'car_angle'.$slotNum.'_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-                $file->move($uploadDir, $fileName);
-                $galleryImages[] = 'images/vehicles/uploads/'.$fileName;
+                $galleryImages[] = $this->storeUploadedImage($request->file($slotKeys['file']), $uploadDir, 'car_angle'.$slotNum);
             } elseif ($request->filled($slotKeys['url'])) {
                 $galleryImages[] = trim($request->input($slotKeys['url']));
             }
@@ -374,9 +370,7 @@ class VehicleController extends Controller
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $file) {
                 if ($file && $file->isValid()) {
-                    $fileName = 'car_gallery_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-                    $file->move($uploadDir, $fileName);
-                    $galleryImages[] = 'images/vehicles/uploads/'.$fileName;
+                    $galleryImages[] = $this->storeUploadedImage($file, $uploadDir, 'car_gallery');
                 }
             }
         }
@@ -492,10 +486,7 @@ class VehicleController extends Controller
 
         // Xử lý ảnh đại diện chính
         if ($request->hasFile('primary_image')) {
-            $file = $request->file('primary_image');
-            $fileName = 'car_main_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            $file->move($uploadDir, $fileName);
-            $data['image_url'] = 'images/vehicles/uploads/'.$fileName;
+            $data['image_url'] = $this->storeUploadedImage($request->file('primary_image'), $uploadDir, 'car_main');
         } elseif ($request->filled('image_url')) {
             $data['image_url'] = trim($request->input('image_url'));
         } elseif ($request->boolean('clear_primary_image')) {
@@ -511,10 +502,7 @@ class VehicleController extends Controller
 
         // Góc 1
         if ($request->hasFile('angle_image_1')) {
-            $file = $request->file('angle_image_1');
-            $fileName = 'car_angle1_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            $file->move($uploadDir, $fileName);
-            $slot1 = 'images/vehicles/uploads/'.$fileName;
+            $slot1 = $this->storeUploadedImage($request->file('angle_image_1'), $uploadDir, 'car_angle1');
         } elseif ($request->filled('angle_url_1')) {
             $slot1 = trim($request->input('angle_url_1'));
         } elseif ($request->boolean('clear_angle_1')) {
@@ -523,10 +511,7 @@ class VehicleController extends Controller
 
         // Góc 2
         if ($request->hasFile('angle_image_2')) {
-            $file = $request->file('angle_image_2');
-            $fileName = 'car_angle2_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            $file->move($uploadDir, $fileName);
-            $slot2 = 'images/vehicles/uploads/'.$fileName;
+            $slot2 = $this->storeUploadedImage($request->file('angle_image_2'), $uploadDir, 'car_angle2');
         } elseif ($request->filled('angle_url_2')) {
             $slot2 = trim($request->input('angle_url_2'));
         } elseif ($request->boolean('clear_angle_2')) {
@@ -535,10 +520,7 @@ class VehicleController extends Controller
 
         // Góc 3
         if ($request->hasFile('angle_image_3')) {
-            $file = $request->file('angle_image_3');
-            $fileName = 'car_angle3_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            $file->move($uploadDir, $fileName);
-            $slot3 = 'images/vehicles/uploads/'.$fileName;
+            $slot3 = $this->storeUploadedImage($request->file('angle_image_3'), $uploadDir, 'car_angle3');
         } elseif ($request->filled('angle_url_3')) {
             $slot3 = trim($request->input('angle_url_3'));
         } elseif ($request->boolean('clear_angle_3')) {
@@ -564,9 +546,7 @@ class VehicleController extends Controller
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $file) {
                 if ($file && $file->isValid()) {
-                    $fileName = 'car_gallery_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-                    $file->move($uploadDir, $fileName);
-                    $extraImages[] = 'images/vehicles/uploads/'.$fileName;
+                    $extraImages[] = $this->storeUploadedImage($file, $uploadDir, 'car_gallery');
                 }
             }
         }
@@ -634,5 +614,19 @@ class VehicleController extends Controller
         return redirect()
             ->route('admin.vehicles.index')
             ->with('success', 'Xóa xe thành công.');
+    }
+
+    /**
+     * Lưu ảnh tải lên và tự động xoay/lật đúng chiều thẳng đứng theo EXIF Orientation.
+     */
+    private function storeUploadedImage(UploadedFile $file, string $uploadDir, string $prefix): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $fileName = $prefix.'_'.time().'_'.uniqid().'.'.$extension;
+        $file->move($uploadDir, $fileName);
+
+        ImageOrientation::applyOrientationFromFile($uploadDir.DIRECTORY_SEPARATOR.$fileName);
+
+        return 'images/vehicles/uploads/'.$fileName;
     }
 }

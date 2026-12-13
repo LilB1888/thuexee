@@ -296,4 +296,98 @@ class BookingAndPaymentTest extends TestCase
             $response->assertSee('3 Góc Chụp Thực Tế Khác Của Xe');
         }
     }
+
+    public function test_customer_cannot_book_vehicle_without_complete_verification_info(): void
+    {
+        $customer = User::factory()->withoutVerification()->create([
+            'role' => 'customer',
+        ]);
+
+        $vehicle = Vehicle::create([
+            'name' => 'Toyota Vios 2024',
+            'type' => 'Sedan 5 chỗ',
+            'seats' => 5,
+            'transmission' => 'Tự động',
+            'fuel' => 'Xăng',
+            'license_plate' => '51K-99111',
+            'price_per_day' => 700000,
+            'status' => 'available',
+        ]);
+
+        $response = $this->actingAs($customer)->post(route('customer.bookings.store'), [
+            'vehicle_id' => $vehicle->id,
+            'start_date' => now()->addDays(1)->toDateString(),
+            'end_date' => now()->addDays(2)->toDateString(),
+            'payment_method' => 'cash',
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('rental_contracts', 0);
+
+        $emptyFieldsResponse = $this->actingAs($customer)->post(route('customer.bookings.store'), [
+            'vehicle_id' => $vehicle->id,
+            'start_date' => now()->addDays(1)->toDateString(),
+            'end_date' => now()->addDays(2)->toDateString(),
+            'payment_method' => 'cash',
+            'citizen_id' => '',
+            'driver_license' => '',
+            'address' => '',
+        ]);
+
+        $emptyFieldsResponse->assertSessionHasErrors(['citizen_id', 'driver_license', 'address']);
+        $this->assertDatabaseCount('rental_contracts', 0);
+    }
+
+    public function test_customer_can_book_by_submitting_verification_info_on_booking_form(): void
+    {
+        $customer = User::factory()->withoutVerification()->create([
+            'role' => 'customer',
+        ]);
+
+        $vehicle = Vehicle::create([
+            'name' => 'Honda City RS 2024',
+            'type' => 'Sedan 5 chỗ',
+            'seats' => 5,
+            'transmission' => 'Tự động',
+            'fuel' => 'Xăng',
+            'license_plate' => '51K-99222',
+            'price_per_day' => 750000,
+            'status' => 'available',
+        ]);
+
+        $response = $this->actingAs($customer)->post(route('customer.bookings.store'), [
+            'vehicle_id' => $vehicle->id,
+            'start_date' => now()->addDays(1)->toDateString(),
+            'end_date' => now()->addDays(3)->toDateString(),
+            'payment_method' => 'cash',
+            'citizen_id' => '079200012345',
+            'driver_license' => 'B2-790123456789',
+            'address' => '123 Nguyễn Huệ, Quận 1, TP.HCM',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseCount('rental_contracts', 1);
+
+        $customer->refresh();
+        $this->assertSame('079200012345', $customer->citizen_id);
+        $this->assertSame('B2-790123456789', $customer->driver_license);
+        $this->assertSame('123 Nguyễn Huệ, Quận 1, TP.HCM', $customer->address);
+    }
+
+    public function test_customer_profile_update_requires_complete_verification_info(): void
+    {
+        $customer = User::factory()->withoutVerification()->create([
+            'role' => 'customer',
+        ]);
+
+        $response = $this->actingAs($customer)->put(route('customer.profile.update'), [
+            'name' => 'Nguyễn Văn A',
+            'phone' => '0909123456',
+            'citizen_id' => '',
+            'driver_license' => '',
+            'address' => '',
+        ]);
+
+        $response->assertSessionHasErrors(['citizen_id', 'driver_license', 'address']);
+    }
 }
