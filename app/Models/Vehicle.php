@@ -44,27 +44,92 @@ class Vehicle extends Model
     }
 
     /**
-     * Lọc xe theo từ khóa tên xe, biển số hoặc mã số phương tiện (XE-XXXX / #ID)
+     * Lọc xe theo từ khóa tên xe, biển số, phân khúc hoặc mã số phương tiện (XE-XXXX / #ID).
+     * Hỗ trợ tìm kiếm không phân biệt hoa thường, bỏ qua khoảng trắng thừa và khớp từng từ khóa thành phần.
      */
     public function scopeSearchKeyword($query, string $keyword)
     {
-        $trimmed = trim($keyword);
-        $parsedId = null;
-
-        if (preg_match('/^(?:XE[-\s]?|#)(\d+)$/i', $trimmed, $m)) {
-            $parsedId = (int) $m[1];
-        } elseif (ctype_digit($trimmed)) {
-            $parsedId = (int) $trimmed;
+        $normalized = preg_replace('/\s+/u', ' ', trim($keyword)) ?? '';
+        if ($normalized === '') {
+            return $query;
         }
 
-        return $query->where(function ($q) use ($trimmed, $parsedId) {
-            $q->where('name', 'like', "%{$trimmed}%")
-                ->orWhere('license_plate', 'like', "%{$trimmed}%");
+        $parsedId = null;
+        if (preg_match('/^(?:XE[-\s]?|#)(\d+)$/i', $normalized, $m)) {
+            $parsedId = (int) $m[1];
+        } elseif (ctype_digit($normalized)) {
+            $parsedId = (int) $normalized;
+        }
+
+        $lowerKeyword = mb_strtolower($normalized, 'UTF-8');
+        $phrasePattern = '%'.self::escapeLikeWildcards($lowerKeyword).'%';
+
+        $compactKeyword = str_replace(['-', '.', ' '], '', $lowerKeyword);
+        $compactPattern = $compactKeyword !== '' ? '%'.self::escapeLikeWildcards($compactKeyword).'%' : null;
+
+        $tokens = array_values(array_filter(
+            preg_split('/\s+/u', $lowerKeyword) ?: [],
+            fn (string $token): bool => $token !== ''
+        ));
+
+        return $query->where(function ($q) use ($phrasePattern, $compactPattern, $tokens, $parsedId) {
+            $q->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$phrasePattern])
+                ->orWhereRaw("LOWER(license_plate) LIKE ? ESCAPE '!'", [$phrasePattern])
+                ->orWhereRaw("LOWER(COALESCE(type, '')) LIKE ? ESCAPE '!'", [$phrasePattern]);
+
+            if ($compactPattern !== null) {
+                $q->orWhereRaw("REPLACE(REPLACE(REPLACE(LOWER(name), '-', ''), '.', ''), ' ', '') LIKE ? ESCAPE '!'", [$compactPattern])
+                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(LOWER(license_plate), '-', ''), '.', ''), ' ', '') LIKE ? ESCAPE '!'", [$compactPattern]);
+            }
+
+            if (count($tokens) > 1) {
+                $q->orWhere(function ($tokenQuery) use ($tokens) {
+                    foreach ($tokens as $token) {
+                        $tokenPattern = '%'.self::escapeLikeWildcards($token).'%';
+                        $tokenQuery->where(function ($sub) use ($tokenPattern) {
+                            $sub->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$tokenPattern])
+                                ->orWhereRaw("LOWER(license_plate) LIKE ? ESCAPE '!'", [$tokenPattern])
+                                ->orWhereRaw("LOWER(COALESCE(type, '')) LIKE ? ESCAPE '!'", [$tokenPattern]);
+                        });
+                    }
+                });
+            }
 
             if ($parsedId !== null && $parsedId > 0) {
                 $q->orWhere('id', $parsedId);
             }
         });
+    }
+
+    /**
+     * Lọc xe theo phân khúc không phân biệt hoa thường (hỗ trợ nhóm "Khác").
+     */
+    public function scopeFilterType($query, string $type)
+    {
+        $lowerType = mb_strtolower(trim($type), 'UTF-8');
+        if ($lowerType === '') {
+            return $query;
+        }
+
+        if ($lowerType === 'khác' || $lowerType === 'khac') {
+            return $query->where(function ($q) {
+                $q->whereRaw("LOWER(COALESCE(type, '')) LIKE ? ESCAPE '!'", ['%khác%'])
+                    ->orWhere(function ($sub) {
+                        $sub->whereRaw("LOWER(COALESCE(type, '')) NOT LIKE ? ESCAPE '!'", ['%sedan%'])
+                            ->whereRaw("LOWER(COALESCE(type, '')) NOT LIKE ? ESCAPE '!'", ['%suv%'])
+                            ->whereRaw("LOWER(COALESCE(type, '')) NOT LIKE ? ESCAPE '!'", ['%7 chỗ%'])
+                            ->whereRaw("LOWER(COALESCE(type, '')) NOT LIKE ? ESCAPE '!'", ['%mpv%'])
+                            ->whereRaw("LOWER(COALESCE(type, '')) NOT LIKE ? ESCAPE '!'", ['%điện%']);
+                    });
+            });
+        }
+
+        return $query->whereRaw("LOWER(COALESCE(type, '')) LIKE ? ESCAPE '!'", ['%'.self::escapeLikeWildcards($lowerType).'%']);
+    }
+
+    private static function escapeLikeWildcards(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     /**

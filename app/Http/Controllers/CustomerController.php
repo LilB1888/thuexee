@@ -112,20 +112,7 @@ class CustomerController extends Controller
 
         // Lọc theo loại xe
         if ($type) {
-            if ($type === 'Khác' || $type === 'khac') {
-                $query->where(function ($q) {
-                    $q->where('type', 'like', '%Khác%')
-                        ->orWhere(function ($sub) {
-                            $sub->where('type', 'not like', '%Sedan%')
-                                ->where('type', 'not like', '%SUV%')
-                                ->where('type', 'not like', '%7 chỗ%')
-                                ->where('type', 'not like', '%MPV%')
-                                ->where('type', 'not like', '%điện%');
-                        });
-                });
-            } else {
-                $query->where('type', 'like', "%{$type}%");
-            }
+            $query->filterType($type);
         }
 
         // Sắp xếp

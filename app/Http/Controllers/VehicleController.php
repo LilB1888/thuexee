@@ -28,7 +28,7 @@ class VehicleController extends Controller
         }
 
         if ($type) {
-            $query->where('type', 'like', "%{$type}%");
+            $query->filterType($type);
         }
 
         if ($status && in_array($status, ['available', 'rented', 'maintenance'])) {
